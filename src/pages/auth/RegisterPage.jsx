@@ -102,30 +102,20 @@ export function RegisterPage({ onRegisterSuccess, onSwitchToLogin }) {
       email: formData.email.trim(),
       password: formData.password,
       date: 'Hari ini',
-      status: 'Terdaftar',
+      status: 'Menunggu berkas',
       pay: 'Belum bayar',
       initials: initials,
-      color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-      completeness: 100,
+      color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+      completeness: 0,
       documents: [
-        { name: 'Kartu Keluarga (KK)', status: 'Valid', file: 'kk_calon_santri.pdf', size: '1.2 MB' },
-        { name: 'Akta Kelahiran', status: 'Valid', file: 'akta_calon_santri.pdf', size: '850 KB' },
-        { name: 'Ijazah / SKL Sementara', status: 'Valid', file: 'skl_sekolah_asal.pdf', size: '1.4 MB' },
-        { name: 'Pas Foto 3x4 (Latar Biru)', status: 'Valid', file: 'pas_foto_formal.jpg', size: '640 KB' },
-        { name: 'Surat Keterangan Sehat', status: 'Valid', file: 'surat_sehat_puskesmas.pdf', size: '420 KB' }
+        { name: 'Kartu Keluarga (KK)', status: 'Belum diunggah', file: null, size: null },
+        { name: 'Akta Kelahiran', status: 'Belum diunggah', file: null, size: null },
+        { name: 'Ijazah / SKL Sementara', status: 'Belum diunggah', file: null, size: null },
+        { name: 'Pas Foto 3x4 (Latar Biru)', status: 'Belum diunggah', file: null, size: null },
+        { name: 'Surat Keterangan Sehat', status: 'Belum diunggah', file: null, size: null }
       ],
-      selectionScores: {
-        quran: 88,
-        academic: 85,
-        interview: 86,
-        finalScore: 86.5,
-        result: 'Lulus'
-      },
-      dormitory: {
-        building: 'Asrama Putra - Gedung Al-Farabi',
-        room: 'Kamar A-204',
-        status: 'Ditempatkan'
-      }
+      selectionScores: null,
+      dormitory: null
     }
 
     onRegisterSuccess(newApplicant)

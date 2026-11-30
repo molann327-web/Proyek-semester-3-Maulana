@@ -158,13 +158,15 @@ export function MultiStepRegistrationModal({
       parentName: formData.fatherName,
       parentPhone: formData.parentPhone,
       address: formData.address || 'Bogor, Jawa Barat',
-      completeness: 80,
+      completeness: Math.round(
+        ([formData.docKk.uploaded, formData.docAkta.uploaded, formData.docIjazah.uploaded, formData.docFoto.uploaded, formData.docSehat.uploaded].filter(Boolean).length / 5) * 100
+      ),
       documents: [
-        { name: 'Kartu Keluarga (KK)', status: formData.docKk.uploaded ? 'Valid' : 'Belum unggah', file: formData.docKk.name, size: formData.docKk.size || '-' },
-        { name: 'Akta Kelahiran', status: formData.docAkta.uploaded ? 'Valid' : 'Belum unggah', file: formData.docAkta.name, size: formData.docAkta.size || '-' },
-        { name: 'Ijazah / SKL Sementara', status: formData.docIjazah.uploaded ? 'Valid' : 'Belum unggah', file: formData.docIjazah.name, size: formData.docIjazah.size || '-' },
-        { name: 'Pas Foto 3x4 (Latar Biru)', status: formData.docFoto.uploaded ? 'Valid' : 'Belum unggah', file: formData.docFoto.name, size: formData.docFoto.size || '-' },
-        { name: 'Surat Keterangan Sehat', status: formData.docSehat.uploaded ? 'Valid' : 'Belum unggah', file: formData.docSehat.name, size: formData.docSehat.size || '-' }
+        { name: 'Kartu Keluarga (KK)', status: formData.docKk.uploaded ? 'Menunggu Verifikasi' : 'Belum diunggah', file: formData.docKk.uploaded ? formData.docKk.name : null, size: formData.docKk.uploaded ? formData.docKk.size : null },
+        { name: 'Akta Kelahiran', status: formData.docAkta.uploaded ? 'Menunggu Verifikasi' : 'Belum diunggah', file: formData.docAkta.uploaded ? formData.docAkta.name : null, size: formData.docAkta.uploaded ? formData.docAkta.size : null },
+        { name: 'Ijazah / SKL Sementara', status: formData.docIjazah.uploaded ? 'Menunggu Verifikasi' : 'Belum diunggah', file: formData.docIjazah.uploaded ? formData.docIjazah.name : null, size: formData.docIjazah.uploaded ? formData.docIjazah.size : null },
+        { name: 'Pas Foto 3x4 (Latar Biru)', status: formData.docFoto.uploaded ? 'Menunggu Verifikasi' : 'Belum diunggah', file: formData.docFoto.uploaded ? formData.docFoto.name : null, size: formData.docFoto.uploaded ? formData.docFoto.size : null },
+        { name: 'Surat Keterangan Sehat', status: formData.docSehat.uploaded ? 'Menunggu Verifikasi' : 'Belum diunggah', file: formData.docSehat.uploaded ? formData.docSehat.name : null, size: formData.docSehat.uploaded ? formData.docSehat.size : null }
       ]
     }
 

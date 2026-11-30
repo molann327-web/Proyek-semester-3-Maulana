@@ -236,13 +236,27 @@ export function ApplicantPortalPage({
   const canTakeExam = allDocsValid
   const canSeeDorm = allDocsValid && reregPaid
 
+  const validDocs = Array.isArray(documentsList)
+    ? documentsList.filter((d) => d.status === 'Valid' || d.status === 'Terverifikasi')
+    : []
+
+  const needRevisionDocs = Array.isArray(documentsList)
+    ? documentsList.filter((d) => d.status === 'Perlu perbaikan' || d.status === 'Ditolak')
+    : []
+
+  const pendingDocs = Array.isArray(documentsList)
+    ? documentsList.filter((d) => (d.status === 'Menunggu Verifikasi' || d.status === 'Menunggu berkas' || d.status === 'Menunggu') && d.file)
+    : []
+
+  const unuploadedDocs = Array.isArray(documentsList)
+    ? documentsList.filter((d) => !d.file || d.status === 'Belum diunggah' || d.status === 'Belum unggah')
+    : []
+
   const invalidDocs = Array.isArray(documentsList)
     ? documentsList.filter((d) => d.status !== 'Valid' && d.status !== 'Terverifikasi')
     : []
 
-  const hasPendingVerification = documentsList.some(
-    (d) => d.status === 'Menunggu Verifikasi' || d.status === 'Menunggu berkas' || !d.status
-  )
+  const hasPendingVerification = pendingDocs.length > 0 || documentsList.some((d) => d.status === 'Menunggu Verifikasi')
 
   // ── TAB DEFINITIONS ───────────────────────────────────────────────────────
   const tabs = [
@@ -287,12 +301,14 @@ export function ApplicantPortalPage({
     },
     {
       title: 'Verifikasi Dokumen',
-      status: allDocsValid ? 'done' : invalidDocs.length > 0 ? 'error' : 'pending',
+      status: allDocsValid ? 'done' : needRevisionDocs.length > 0 ? 'error' : 'pending',
       desc: allDocsValid
-        ? `${santri.documents?.length || 0}/${santri.documents?.length || 0} Berkas dinyatakan valid`
-        : invalidDocs.length > 0
-          ? `${invalidDocs.length} berkas perlu perbaikan`
-          : 'Menunggu verifikasi admin'
+        ? `${validDocs.length}/${documentsList.length || 5} Berkas dinyatakan valid`
+        : needRevisionDocs.length > 0
+          ? `${needRevisionDocs.length} berkas perlu perbaikan`
+          : pendingDocs.length > 0
+            ? `${pendingDocs.length} berkas menunggu verifikasi admin`
+            : `${unuploadedDocs.length} berkas belum diunggah`
     },
     {
       title: 'Daftar Ulang & Biaya',
@@ -624,13 +640,17 @@ export function ApplicantPortalPage({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 size={15} /> Semua Berkas Terverifikasi Sah
               </span>
-            ) : hasPendingVerification ? (
+            ) : needRevisionDocs.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                <AlertTriangle size={15} /> {needRevisionDocs.length} Dokumen Perlu Perbaikan
+              </span>
+            ) : pendingDocs.length > 0 ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                <Clock size={15} /> Berkas Menunggu Verifikasi Admin
+                <Clock size={15} /> {pendingDocs.length} Berkas Menunggu Verifikasi Admin
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                <AlertTriangle size={15} /> {invalidDocs.length} Dokumen Perlu Perbaikan
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-white/10 dark:text-slate-300">
+                <AlertCircle size={15} /> {unuploadedDocs.length} Dokumen Belum Diunggah
               </span>
             )}
           </div>
@@ -641,7 +661,7 @@ export function ApplicantPortalPage({
               <div>
                 <p className="font-bold">Berkas Sedang Ditinjau Panitia PPDB</p>
                 <p className="mt-0.5 text-[11px] text-amber-800/90 dark:text-amber-300/90">
-                  Dokumen yang Anda unggah masuk dalam antrean verifikasi panitia. Status tidak langsung berubah menjadi "Valid", melainkan menunggu panitia memeriksa keaslian dan kelengkapan berkas fisik/digital Anda. Akses Ujian Seleksi akan otomatis terbuka segera setelah panitia memvalidasi berkas.
+                  Dokumen yang Anda unggah masuk dalam antrean verifikasi panitia. Status tidak langsung menjadi "Valid", melainkan menunggu panitia memeriksa keaslian dan kelengkapan berkas fisik/digital Anda. Akses Ujian Seleksi akan otomatis terbuka segera setelah panitia memvalidasi berkas.
                 </p>
               </div>
             </div>
@@ -654,15 +674,25 @@ export function ApplicantPortalPage({
                 className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:flex-row sm:items-center dark:border-white/10 dark:bg-white/[0.02]"
               >
                 <div className="flex items-center gap-3.5 min-w-0 pr-2">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                  <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
+                    doc.file
+                      ? 'bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300'
+                      : 'bg-slate-200/80 text-slate-500 dark:bg-white/10 dark:text-slate-400'
+                  }`}>
                     <FileText size={20} />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{doc.name}</p>
-                    <p className="text-[11px] text-slate-500 truncate">
-                      File: <span className="font-semibold text-slate-700 dark:text-slate-300">{doc.file}</span> &bull; Ukuran: {doc.size}
-                      {doc.uploadedAt && <span className="ml-1 text-slate-400">&bull; Diunggah: {doc.uploadedAt}</span>}
-                    </p>
+                    {doc.file ? (
+                      <p className="text-[11px] text-slate-500 truncate">
+                        File: <span className="font-semibold text-slate-700 dark:text-slate-300">{doc.file}</span> &bull; Ukuran: {doc.size || '1.2 MB'}
+                        {doc.uploadedAt && <span className="ml-1 text-slate-400">&bull; Diunggah: {doc.uploadedAt}</span>}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-slate-400 italic">
+                        Belum ada berkas diunggah (Format: PDF, PNG, JPG maks 5MB)
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -670,11 +700,13 @@ export function ApplicantPortalPage({
                   <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${
                     doc.status === 'Valid' || doc.status === 'Terverifikasi'
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
-                      : doc.status === 'Menunggu Verifikasi' || doc.status === 'Menunggu berkas'
+                      : doc.status === 'Perlu perbaikan' || doc.status === 'Ditolak'
+                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+                      : doc.file || doc.status === 'Menunggu Verifikasi'
                       ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                      : 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+                      : 'bg-slate-200/80 text-slate-600 dark:bg-white/10 dark:text-slate-400'
                   }`}>
-                    {doc.status}
+                    {doc.file ? (doc.status === 'Belum diunggah' ? 'Menunggu Verifikasi' : doc.status) : 'Belum Diunggah'}
                   </span>
 
                   {/* Input File Nyata untuk Setiap Dokumen */}
@@ -686,19 +718,21 @@ export function ApplicantPortalPage({
                     onChange={(e) => handleUploadDocument(e, idx, doc.name)}
                   />
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (doc.fileUrl) {
-                        setPreviewModalItem({ title: doc.name, url: doc.fileUrl, type: doc.fileType, name: doc.file })
-                      } else {
-                        onNotify(`Pratinjau dokumen ${doc.name} (${doc.file}) siap diakses`)
-                      }
-                    }}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
-                  >
-                    <Eye size={14} /> Lihat
-                  </button>
+                  {doc.file && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (doc.fileUrl) {
+                          setPreviewModalItem({ title: doc.name, url: doc.fileUrl, type: doc.fileType, name: doc.file })
+                        } else {
+                          onNotify(`Pratinjau dokumen ${doc.name} (${doc.file}) siap diakses`)
+                        }
+                      }}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                    >
+                      <Eye size={14} /> Lihat
+                    </button>
+                  )}
 
                   <label
                     htmlFor={`doc-upload-${idx}`}

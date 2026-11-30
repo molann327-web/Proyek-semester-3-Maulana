@@ -138,6 +138,9 @@ export default function App() {
     return (
       <div className={dark ? 'dark' : ''}>
         <LandingPage
+          dark={dark}
+          onToggleDark={() => setDark(!dark)}
+          applicants={applicants}
           onLoginClick={() => setAuthView('login')}
           onRegisterClick={() => setAuthView('register')}
           onGuestExplore={() => {

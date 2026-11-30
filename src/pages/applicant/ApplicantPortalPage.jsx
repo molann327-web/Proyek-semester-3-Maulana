@@ -45,7 +45,8 @@ export function ApplicantPortalPage({
   activeTab = 'overview',
   onTabChange,
   onNavigate,
-  onNotify
+  onNotify,
+  onUpdateApplicant
 }) {
   const [currentTab, setCurrentTab] = useState(activeTab)
   const [isCardModalOpen, setIsCardModalOpen] = useState(false)
@@ -121,6 +122,13 @@ export function ApplicantPortalPage({
 
   const [documentsList, setDocumentsList] = useState(santri.documents || [])
 
+  // Sync documents list when applicant prop changes (misal setelah diverifikasi admin)
+  React.useEffect(() => {
+    if (applicant?.documents) {
+      setDocumentsList(applicant.documents)
+    }
+  }, [applicant?.documents])
+
   const formatSize = (bytes) => {
     if (!bytes || isNaN(bytes)) return '1.2 MB'
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
@@ -150,7 +158,7 @@ export function ApplicantPortalPage({
           ...d,
           file: file.name,
           size: formatSize(file.size),
-          status: 'Valid',
+          status: 'Menunggu Verifikasi',
           fileUrl: fileUrl,
           fileType: file.type,
           uploadedAt: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -160,7 +168,18 @@ export function ApplicantPortalPage({
     })
 
     setDocumentsList(updated)
-    onNotify(`Berkas ${docName} berhasil diunggah: ${file.name} (${formatSize(file.size)})!`)
+
+    // Perbarui data pendaftar ke state induk agar admin/verifikator langsung melihatnya
+    const updatedApplicant = {
+      ...santri,
+      status: 'Menunggu berkas',
+      documents: updated
+    }
+    if (onUpdateApplicant) {
+      onUpdateApplicant(updatedApplicant)
+    }
+
+    onNotify(`Berkas ${docName} (${file.name}) berhasil diunggah! Status: Menunggu Verifikasi Admin.`)
   }
 
   const processPaymentProofFile = (file) => {
@@ -220,6 +239,10 @@ export function ApplicantPortalPage({
   const invalidDocs = Array.isArray(documentsList)
     ? documentsList.filter((d) => d.status !== 'Valid' && d.status !== 'Terverifikasi')
     : []
+
+  const hasPendingVerification = documentsList.some(
+    (d) => d.status === 'Menunggu Verifikasi' || d.status === 'Menunggu berkas' || !d.status
+  )
 
   // ── TAB DEFINITIONS ───────────────────────────────────────────────────────
   const tabs = [
@@ -601,12 +624,28 @@ export function ApplicantPortalPage({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 size={15} /> Semua Berkas Terverifikasi Sah
               </span>
-            ) : (
+            ) : hasPendingVerification ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                <Clock size={15} /> Berkas Menunggu Verifikasi Admin
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
                 <AlertTriangle size={15} /> {invalidDocs.length} Dokumen Perlu Perbaikan
               </span>
             )}
           </div>
+
+          {hasPendingVerification && (
+            <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200">
+              <Clock size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="font-bold">Berkas Sedang Ditinjau Panitia PPDB</p>
+                <p className="mt-0.5 text-[11px] text-amber-800/90 dark:text-amber-300/90">
+                  Dokumen yang Anda unggah masuk dalam antrean verifikasi panitia. Status tidak langsung berubah menjadi "Valid", melainkan menunggu panitia memeriksa keaslian dan kelengkapan berkas fisik/digital Anda. Akses Ujian Seleksi akan otomatis terbuka segera setelah panitia memvalidasi berkas.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="mt-5 space-y-3">
             {documentsList.map((doc, idx) => (
@@ -629,9 +668,11 @@ export function ApplicantPortalPage({
 
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                    doc.status === 'Valid'
+                    doc.status === 'Valid' || doc.status === 'Terverifikasi'
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
-                      : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                      : doc.status === 'Menunggu Verifikasi' || doc.status === 'Menunggu berkas'
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                      : 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
                   }`}>
                     {doc.status}
                   </span>

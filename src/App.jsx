@@ -232,6 +232,7 @@ export default function App() {
             setActiveModule(tabModuleMap[tab] || 'Portal Santri')
           }}
           onNavigate={(mod) => setActiveModule(mod)}
+          onUpdateApplicant={handleUpdateApplicant}
           onNotify={notify}
         />
       )}

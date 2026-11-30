@@ -22,21 +22,61 @@ import {
   Info,
   BadgePercent,
   Sun,
-  Moon
+  Moon,
+  Search
 } from 'lucide-react'
 import { officialFeeStructure, officialBankAccounts } from '../../data/mockFeeStructure'
+import { mockApplicants } from '../../data/mockApplicants'
 
 export function LandingPage({
   onLoginClick,
   onRegisterClick,
   onGuestExplore,
   dark = false,
-  onToggleDark
+  onToggleDark,
+  applicants = []
 }) {
   const [genderTab, setGenderTab] = useState('putra') // 'putra' | 'putri'
   const [levelTab, setLevelTab] = useState('smp') // 'smp' | 'sma'
+  const [passedSearch, setPassedSearch] = useState('')
+  const [passedProgramFilter, setPassedProgramFilter] = useState('all')
+  const [passedTrackFilter, setPassedTrackFilter] = useState('all')
 
   const { equipment, reregistrationFees, registrationFee, admissionPackage, academicYear, committeeHead, committeeNickname, committeePhone } = officialFeeStructure
+
+  // Sumber data santri yang lolos seleksi
+  const applicantsSource = applicants && applicants.length > 0 ? applicants : mockApplicants
+  const passedApplicants = applicantsSource.filter((a) => {
+    const isLolos =
+      a.selectionScores?.result === 'Lulus' ||
+      a.selectionScores?.result === 'Lolos' ||
+      a.status === 'Lolos' ||
+      a.status === 'Lolos Seleksi' ||
+      (a.status === 'Terverifikasi' && (a.selectionScores?.finalScore >= 80 || a.selectionScores?.quran >= 80))
+
+    if (!isLolos) return false
+
+    if (passedSearch.trim()) {
+      const q = passedSearch.toLowerCase()
+      const matchName = a.name?.toLowerCase().includes(q)
+      const matchId = a.id?.toLowerCase().includes(q)
+      const matchSchool = a.school?.toLowerCase().includes(q)
+      const matchNisn = a.nisn?.toLowerCase().includes(q)
+      if (!matchName && !matchId && !matchSchool && !matchNisn) return false
+    }
+
+    if (passedProgramFilter !== 'all') {
+      if (passedProgramFilter === 'Tsanawiyah' && !a.program?.includes('Tsanawiyah') && !a.program?.includes('MTs') && !a.program?.includes('SMP')) return false
+      if (passedProgramFilter === 'Aliyah' && !a.program?.includes('Aliyah') && !a.program?.includes('MA') && !a.program?.includes('SMA')) return false
+    }
+
+    if (passedTrackFilter !== 'all') {
+      if (passedTrackFilter === 'Tahfidz' && !a.track?.toLowerCase().includes('tahfidz')) return false
+      if (passedTrackFilter === 'Reguler' && !a.track?.toLowerCase().includes('reguler')) return false
+    }
+
+    return true
+  })
 
   const reregAmount = levelTab === 'smp' ? reregistrationFees.smp.amount : reregistrationFees.sma.amount
   const reregFormatted = levelTab === 'smp' ? reregistrationFees.smp.formatted : reregistrationFees.sma.formatted
@@ -68,7 +108,7 @@ export function LandingPage({
           </div>
 
           {/* Menu Navigasi Utama */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-8 text-xs font-semibold">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-7 text-xs font-semibold">
             <a href="#tentang" className="whitespace-nowrap text-slate-600 transition hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-400">
               Tentang Pesantren
             </a>
@@ -79,7 +119,10 @@ export function LandingPage({
               Rincian Biaya
             </a>
             <a href="#alur" className="whitespace-nowrap text-slate-600 transition hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-400">
-              Alur &amp; Asesmen
+              Alur PPDB
+            </a>
+            <a href="#santri-lolos" className="whitespace-nowrap font-bold text-brand-700 transition hover:text-brand-800 dark:text-brand-400 dark:hover:text-brand-300">
+              Santri Lolos
             </a>
             <a href="#fasilitas" className="whitespace-nowrap text-slate-600 transition hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-400">
               Fasilitas
@@ -564,7 +607,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* ── ALUR PENDAFTARAN & ASESMEN PEMETAAN ────────────────────────── */}
+      {/* ── ALUR PENDAFTARAN RESMI (6 TAHAPAN) ────────────────────────── */}
       <section id="alur" className="border-t border-slate-200/80 bg-white py-16 dark:border-white/10 dark:bg-[#151c14]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto">
@@ -572,48 +615,53 @@ export function LandingPage({
               Alur Penerimaan Santri
             </span>
             <h2 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl dark:text-white">
-              5 Tahapan Mudah &amp; Nyaman
+              6 Tahapan Resmi PPDB {academicYear}
             </h2>
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              Ujian CBT &amp; baca Al-Qur'an diselenggarakan sebagai tes pemetaan kemampuan untuk bimbingan awal ustadz.
+              Alur lengkap penerimaan santri baru Pondok Pesantren Darul Harumain dari pendaftaran awal hingga penempatan asrama.
             </p>
           </div>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {[
               {
                 step: '01',
-                title: 'Daftar Akun Online',
-                desc: 'Isi biodata calon santri, NISN, data orang tua wali, dan dapatkan nomor registrasi PPDB.'
+                title: 'Daftar Akun',
+                desc: 'Mengisi biodata calon santri & wali secara online untuk membuat akun pendaftaran.'
               },
               {
                 step: '02',
-                title: 'Unggah Dokumen Berkas',
-                desc: 'Unggah scan KK, Akta Kelahiran, SKL/Ijazah, Pas Foto, dan Surat Sehat melalui portal.'
+                title: 'Biaya Pendaftaran',
+                desc: 'Membayar biaya formulir pendaftaran awal Rp 350.000 ke rekening resmi pesantren.'
               },
               {
                 step: '03',
-                title: 'Verifikasi Berkas Admin',
-                desc: 'Panitia memeriksa keabsahan dokumen. Setelah valid, calon santri siap tahap berikutnya.'
+                title: 'Unggah Berkas',
+                desc: 'Mengunggah scan KK, Akta Kelahiran, SKL, Foto, & Surat Sehat untuk diverifikasi admin.'
               },
               {
                 step: '04',
-                title: 'Daftar Ulang & Biaya',
-                desc: 'Selesaikan pendaftaran ulang (SMP: 1,2 Jt / SMA: 1,4 Jt) & paket perlengkapan santri.'
+                title: 'Tes Seleksi',
+                desc: 'Mengikuti asesmen kemampuan baca Al-Qur\'an, tajwid, adab santri, dan tes potensi CBT.'
               },
               {
                 step: '05',
-                title: 'Tes Pemetaan & Kamar',
-                desc: 'Ikuti tes pemetaan kemampuan awal santri (Al-Qur\'an & CBT) dan dapatkan penempatan kamar asrama.'
+                title: 'Daftar Ulang',
+                desc: 'Bagi santri yang lolos seleksi, menyelesaikan pelunasan sisa biaya pendaftaran masuk.'
+              },
+              {
+                step: '06',
+                title: 'Pembagian Asrama',
+                desc: 'Penetapan gedung asrama, nomor kamar, ranjang, dan pembagian paket kitab santri.'
               }
             ].map((s, idx) => (
               <div
                 key={idx}
-                className="relative rounded-3xl border border-slate-200/80 bg-slate-50/50 p-5 dark:border-white/10 dark:bg-[#192118]"
+                className="relative rounded-3xl border border-slate-200/80 bg-slate-50/50 p-4 dark:border-white/10 dark:bg-[#192118]"
               >
                 <div className="text-2xl font-black text-brand-500/40">{s.step}</div>
-                <h4 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">{s.title}</h4>
-                <p className="mt-1 text-xs text-slate-500 leading-relaxed dark:text-slate-400">{s.desc}</p>
+                <h4 className="mt-2 text-xs font-bold text-slate-900 dark:text-white">{s.title}</h4>
+                <p className="mt-1 text-[11px] text-slate-500 leading-relaxed dark:text-slate-400">{s.desc}</p>
               </div>
             ))}
           </div>
@@ -675,6 +723,126 @@ export function LandingPage({
                 </div>
               )
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── DAFTAR NAMA CALON SANTRI LOLOS SELEKSI ─────────────────────── */}
+      <section id="santri-lolos" className="border-t border-slate-200/80 bg-white py-16 dark:border-white/10 dark:bg-[#151c14]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <span className="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">
+              Hasil Asesmen PPDB {academicYear}
+            </span>
+            <h2 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl dark:text-white">
+              Daftar Calon Santri yang Lolos Seleksi
+            </h2>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              Daftar resmi nama calon santri baru yang telah menyelesaikan asesmen kemampuan Al-Qur'an dan potensi akademik.
+            </p>
+          </div>
+
+          {/* Bar Pencarian & Filter Cepat */}
+          <div className="mt-8 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-between">
+              <div className="relative flex-1">
+                <Search size={16} className="pointer-events-none absolute left-3.5 top-3 text-slate-400" />
+                <input
+                  type="text"
+                  value={passedSearch}
+                  onChange={(e) => setPassedSearch(e.target.value)}
+                  placeholder="Cari Nama Santri, No. Pendaftaran, atau Asal Sekolah..."
+                  className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={passedProgramFilter}
+                  onChange={(e) => setPassedProgramFilter(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-brand-500 focus:outline-none dark:border-white/10 dark:bg-[#192118] dark:text-slate-200"
+                >
+                  <option value="all">Semua Jenjang</option>
+                  <option value="Tsanawiyah">Tsanawiyah (MTs)</option>
+                  <option value="Aliyah">Aliyah (MA)</option>
+                </select>
+
+                <select
+                  value={passedTrackFilter}
+                  onChange={(e) => setPassedTrackFilter(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-brand-500 focus:outline-none dark:border-white/10 dark:bg-[#192118] dark:text-slate-200"
+                >
+                  <option value="all">Semua Jalur</option>
+                  <option value="Reguler">Jalur Reguler</option>
+                  <option value="Tahfidz">Jalur Tahfidz Intensif</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Tabel Santri Lolos (Murni Nama & Kelulusan) */}
+          <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft dark:border-white/10 dark:bg-[#192118]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                  <tr>
+                    <th className="py-3.5 px-4">No.</th>
+                    <th className="py-3.5 px-4">No. Registrasi</th>
+                    <th className="py-3.5 px-4">Nama Calon Santri</th>
+                    <th className="py-3.5 px-4">Asal Sekolah</th>
+                    <th className="py-3.5 px-4">Jenjang Pendidikan</th>
+                    <th className="py-3.5 px-4">Jalur</th>
+                    <th className="py-3.5 px-4 text-center">Status Hasil Tes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                  {passedApplicants.length > 0 ? (
+                    passedApplicants.map((item, idx) => (
+                      <tr
+                        key={item.id || idx}
+                        className="transition hover:bg-slate-50/80 dark:hover:bg-white/[0.02]"
+                      >
+                        <td className="py-3.5 px-4 font-bold text-slate-400">
+                          {idx + 1}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono font-bold text-brand-700 dark:text-brand-400 whitespace-nowrap">
+                          {item.id}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <p className="font-bold text-slate-900 dark:text-white">{item.name}</p>
+                          <p className="text-[11px] text-slate-400">{item.gender || 'Santri Baru'}</p>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
+                          {item.school || 'Madrasah / Sekolah Asal'}
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                          {item.program || 'Tsanawiyah (MTs)'}
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {item.track || 'Reguler'}
+                        </td>
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            <CheckCircle2 size={13} /> Lolos Seleksi
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-slate-400">
+                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          Tidak ditemukan data santri dengan kata kunci pencarian Anda.
+                        </p>
+                        <p className="text-[11px] mt-0.5 text-slate-400">
+                          Silakan periksa kembali ejaan nama atau filter jenjang yang dipilih.
+                        </p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>

@@ -10,12 +10,15 @@ import {
   BookOpenCheck,
   Send,
   Download,
-  Users
+  Users,
+  PhoneCall,
+  Copy
 } from 'lucide-react'
 import { DataTable } from '../../components/common/DataTable'
 import { FilterBar } from '../../components/common/FilterBar'
 import { StatCard } from '../../components/common/StatCard'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { Modal } from '../../components/common/Modal'
 import { VerificationDetailModal } from './VerificationDetailModal'
 
 export function VerificationSelectionPage({
@@ -26,6 +29,8 @@ export function VerificationSelectionPage({
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState('Semua Antrean')
   const [selectedApplicant, setSelectedApplicant] = useState(null)
+  const [contactModalApplicant, setContactModalApplicant] = useState(null)
+  const [contactMessage, setContactMessage] = useState('')
 
   const filtered = applicants.filter((a) => {
     const matchSearch = (a.name + a.id + a.school).toLowerCase().includes(search.toLowerCase())
@@ -103,15 +108,36 @@ export function VerificationSelectionPage({
       header: 'Aksi Panitia',
       key: 'action',
       align: 'right',
-      render: (a) => (
-        <button
-          type="button"
-          onClick={() => setSelectedApplicant(a)}
-          className="rounded-xl bg-brand-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-600"
-        >
-          Periksa & Nilai
-        </button>
-      )
+      render: (a) => {
+        const isPassed = a.selectionScores?.result === 'Lulus' || a.status === 'Lolos'
+        return (
+          <div className="flex items-center justify-end gap-1.5">
+            {isPassed && (
+              <button
+                type="button"
+                onClick={() => {
+                  const feeStr = a.program?.includes('Aliyah') || a.program?.includes('MA') ? 'Rp 1.400.000' : 'Rp 1.200.000'
+                  const draftMsg = `Assalamu'alaikum Wr. Wb.\n\nYth. Bpk/Ibu ${a.parentName || 'Wali Santri'}, wali dari calon santri ananda *${a.name}* (No. Registrasi: *${a.id}*).\n\nAlhamdulillah, kami dari Panitia PPDB Pondok Pesantren Darul Harumain menginformasikan bahwa ananda telah *DINYATAKAN LOLOS SELEKSI* Penerimaan Santri Baru.\n\nKami mengundang Bpk/Ibu untuk segera menyelesaikan proses *DAFTAR ULANG*:\n• Biaya Daftar Ulang: *${feeStr}*\n• Rekening Resmi BSI: *7335153493* a.n. *Fatkhan*\n• Layanan Konfirmasi & Asrama: Ka Fatkhan (0813-8025-2083)\n\nSetelah daftar ulang diselesaikan, penempatan kamar dan ranjang asrama santri akan langsung diterbitkan.\n\nJazakumullah khairan katsiran.\nWassalamu'alaikum Wr. Wb.\n_Panitia PPDB Darul Harumain_`
+                  setContactMessage(draftMsg)
+                  setContactModalApplicant(a)
+                }}
+                className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition active:scale-95 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+                title="Hubungi wali via WhatsApp untuk instruksi daftar ulang"
+              >
+                <PhoneCall size={13} className="text-emerald-600 dark:text-emerald-400" />
+                <span>Hubungi Daftar Ulang</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedApplicant(a)}
+              className="rounded-xl bg-brand-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-600"
+            >
+              Periksa &amp; Nilai
+            </button>
+          </div>
+        )
+      }
     }
   ]
 
@@ -233,6 +259,85 @@ export function VerificationSelectionPage({
         onUpdateApplicant={onUpdateApplicant}
         onNotify={onNotify}
       />
+
+      {/* Modal Hubungi Wali untuk Daftar Ulang */}
+      {contactModalApplicant && (
+        <Modal
+          isOpen={Boolean(contactModalApplicant)}
+          onClose={() => setContactModalApplicant(null)}
+          title="Hubungi Wali Santri Lolos (Daftar Ulang)"
+          subtitle={`${contactModalApplicant.name} (${contactModalApplicant.id})`}
+          maxWidth="max-w-xl"
+        >
+          <div className="space-y-4 py-2">
+            <div className="flex items-start justify-between rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  Status Calon Santri: Lolos Seleksi
+                </p>
+                <h4 className="mt-0.5 text-sm font-bold text-slate-800 dark:text-white">
+                  {contactModalApplicant.name}
+                </h4>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                  Wali: <strong>{contactModalApplicant.parentName || 'Orang Tua / Wali'}</strong> &bull; Kontak: <strong>{contactModalApplicant.parentPhone || contactModalApplicant.phone || '0812-9876-5432'}</strong>
+                </p>
+              </div>
+              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
+                Nilai: {contactModalApplicant.selectionScores?.finalScore || 88}
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Format Pesan WhatsApp Resmi (Dapat Diedit Langsung):
+              </label>
+              <textarea
+                rows={9}
+                value={contactMessage}
+                onChange={(e) => setContactMessage(e.target.value)}
+                className="w-full rounded-2xl border border-slate-200 bg-white p-3 font-sans text-xs text-slate-800 leading-relaxed focus:border-brand-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(contactMessage)
+                  onNotify('Pesan konfirmasi daftar ulang berhasil disalin ke clipboard!')
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+              >
+                <Copy size={14} /> Salin Pesan
+              </button>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setContactModalApplicant(null)}
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rawPhone = contactModalApplicant.parentPhone || contactModalApplicant.phone || '081298765432'
+                    const cleanPhone = rawPhone.replace(/[^0-9]/g, '').replace(/^0/, '62')
+                    const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(contactMessage)}`
+                    window.open(waUrl, '_blank')
+                    onNotify(`Membuka WhatsApp untuk menghubungi wali santri ${contactModalApplicant.name}...`)
+                    setContactModalApplicant(null)
+                  }}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-700 active:scale-95 transition"
+                >
+                  <Send size={14} /> Buka WhatsApp &amp; Kirim
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

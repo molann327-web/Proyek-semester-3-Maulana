@@ -233,8 +233,13 @@ export function ApplicantPortalPage({
     santri.pay === 'Lunas Daftar Ulang' ||
     santri.pay === 'Lunas'
 
+  const isLolos =
+    santri.selectionScores?.result === 'Lulus' ||
+    santri.selectionScores?.result === 'Lolos' ||
+    santri.status === 'Lolos'
+
   const canTakeExam = allDocsValid
-  const canSeeDorm = allDocsValid && reregPaid
+  const canSeeDorm = isLolos && reregPaid
 
   const validDocs = Array.isArray(documentsList)
     ? documentsList.filter((d) => d.status === 'Valid' || d.status === 'Terverifikasi')
@@ -258,18 +263,26 @@ export function ApplicantPortalPage({
 
   const hasPendingVerification = pendingDocs.length > 0 || documentsList.some((d) => d.status === 'Menunggu Verifikasi')
 
-  // ── TAB DEFINITIONS ───────────────────────────────────────────────────────
+  // ── TAB DEFINITIONS (SESUAI ALUR 6 LANGKAH RESMI) ─────────────────────────
   const tabs = [
     { key: 'overview',   label: 'Ringkasan Pendaftaran',      icon: GraduationCap, locked: false },
     { key: 'documents',  label: 'Berkas Dokumen Persyaratan', icon: FileCheck2,    locked: false },
-    { key: 'payment',    label: 'Tagihan & Pembayaran',        icon: Wallet,        locked: false },
     {
       key: 'exam',
-      label: 'Tes Pemetaan Kemampuan',
+      label: 'Tes Seleksi & Pemetaan',
       icon: Compass,
       locked: !canTakeExam,
       lockReason: !allDocsValid
-        ? 'Lengkapi berkas dan tunggu verifikasi admin untuk mengikuti tes pemetaan.'
+        ? 'Unggah seluruh berkas dan tunggu verifikasi admin untuk mengikuti tes seleksi.'
+        : null
+    },
+    {
+      key: 'payment',
+      label: 'Daftar Ulang & Biaya',
+      icon: Wallet,
+      locked: !isLolos,
+      lockReason: !isLolos
+        ? 'Daftar ulang dapat diakses setelah dinyatakan Lolos Tes Seleksi.'
         : null
     },
     {
@@ -277,8 +290,8 @@ export function ApplicantPortalPage({
       label: 'Informasi Kamar & Asrama',
       icon: BedDouble,
       locked: !canSeeDorm,
-      lockReason: !allDocsValid
-        ? 'Lengkapi berkas persyaratan terlebih dahulu.'
+      lockReason: !isLolos
+        ? 'Ikuti tes seleksi terlebih dahulu.'
         : !reregPaid
           ? 'Selesaikan pembayaran daftar ulang untuk melihat nomor kamar & ranjang asrama.'
           : null
@@ -292,18 +305,23 @@ export function ApplicantPortalPage({
     setTimeout(() => setCopiedBank(null), 2500)
   }
 
-  // ── PROGRESS STEPS ────────────────────────────────────────────────────────
+  // ── PROGRESS STEPS (ALUR 6 TAHAP PPDB RESMI) ──────────────────────────────
   const steps = [
     {
-      title: 'Formulir Pendaftaran',
+      title: '1. Pendaftaran Akun',
       status: 'done',
-      desc: 'Formulir Rp 350.000'
+      desc: 'Biodata & No. Registrasi'
     },
     {
-      title: 'Verifikasi Dokumen',
+      title: '2. Biaya Formulir (Rp 350.000)',
+      status: 'done',
+      desc: 'Biaya Pendaftaran Awal Lunas'
+    },
+    {
+      title: '3. Unggah Berkas & Verifikasi',
       status: allDocsValid ? 'done' : needRevisionDocs.length > 0 ? 'error' : 'pending',
       desc: allDocsValid
-        ? `${validDocs.length}/${documentsList.length || 5} Berkas dinyatakan valid`
+        ? `${validDocs.length}/${documentsList.length || 5} Berkas sah tervalidasi`
         : needRevisionDocs.length > 0
           ? `${needRevisionDocs.length} berkas perlu perbaikan`
           : pendingDocs.length > 0
@@ -311,34 +329,29 @@ export function ApplicantPortalPage({
             : `${unuploadedDocs.length} berkas belum diunggah`
     },
     {
-      title: 'Daftar Ulang & Biaya',
-      status: reregPaid ? 'done' : allDocsValid ? 'pending' : 'locked',
+      title: '4. Tes Seleksi (Al-Qur\'an & CBT)',
+      status: isLolos ? 'done' : canTakeExam ? 'pending' : 'locked',
+      desc: isLolos
+        ? `Dinyatakan Lolos Seleksi (Nilai: ${santri.selectionScores?.finalScore || 88})`
+        : canTakeExam
+          ? 'Siap Melaksanakan Tes Seleksi'
+          : 'Terkunci (menunggu berkas valid)'
+    },
+    {
+      title: '5. Daftar Ulang & Pelunasan',
+      status: reregPaid ? 'done' : isLolos ? 'pending' : 'locked',
       desc: reregPaid
         ? `Lunas (${reregFee.formatted})`
-        : allDocsValid
+        : isLolos
           ? `Menunggu Pelunasan ${reregFee.formatted}`
-          : 'Menunggu berkas valid'
+          : 'Setelah dinyatakan lolos tes'
     },
     {
-      title: 'Tes Pemetaan Kemampuan',
-      status: canTakeExam ? 'done' : 'locked',
-      desc: canTakeExam
-        ? 'Asesmen Al-Qur\'an & CBT'
-        : 'Terkunci (butuh berkas valid)'
-    },
-    {
-      title: 'Perlengkapan Kasur & Kitab',
-      status: reregPaid ? 'done' : 'locked',
-      desc: reregPaid
-        ? 'Paket Kasur, 10 Kitab & Seragam Siap'
-        : 'Setelah daftar ulang'
-    },
-    {
-      title: 'Penempatan Kamar',
+      title: '6. Pembagian Kamar Asrama',
       status: canSeeDorm ? 'done' : 'locked',
       desc: canSeeDorm
         ? santri.dormitory?.room || 'Kamar A-204'
-        : 'Selesaikan daftar ulang'
+        : 'Setelah pelunasan daftar ulang'
     }
   ]
 
